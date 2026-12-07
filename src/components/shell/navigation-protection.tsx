@@ -75,18 +75,28 @@ export function NavigationProtectionProvider({ children }: { children: React.Rea
     if (!pending) destinationRef.current = null;
   }, [pending]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!showLoading) return;
+    // The outgoing page can be longer than the viewport (including the auth form).
+    // Lock the document as well as covering it so wheel/touch cannot expose it.
+    const root = document.documentElement;
+    const previousLock = root.getAttribute("data-page-loading");
+    root.setAttribute("data-page-loading", "");
     const main = document.querySelector("main");
-    if (!main) return;
-    const wasInert = main.inert;
-    const wasBusy = main.getAttribute("aria-busy");
-    main.inert = true;
-    main.setAttribute("aria-busy", "true");
+    const wasInert = main?.inert;
+    const wasBusy = main?.getAttribute("aria-busy");
+    if (main) {
+      main.inert = true;
+      main.setAttribute("aria-busy", "true");
+    }
     return () => {
-      main.inert = wasInert;
-      if (wasBusy === null) main.removeAttribute("aria-busy");
-      else main.setAttribute("aria-busy", wasBusy);
+      if (previousLock === null) root.removeAttribute("data-page-loading");
+      else root.setAttribute("data-page-loading", previousLock);
+      if (main) {
+        main.inert = wasInert ?? false;
+        if (wasBusy == null) main.removeAttribute("aria-busy");
+        else main.setAttribute("aria-busy", wasBusy);
+      }
     };
   }, [showLoading]);
 
@@ -135,9 +145,9 @@ export function NavigationProtectionProvider({ children }: { children: React.Rea
         {children}
         {/* Keep the same DOM/spinner when a router transition hands over to a route fallback. */}
         {portalHost && createPortal(<div hidden={!showLoading}
-          className="fixed inset-x-0 bottom-0 top-20 z-40 overflow-y-auto bg-paper px-4"
+          className="fixed inset-0 z-[100] overflow-hidden overscroll-none bg-paper px-4"
           data-page-loading-surface data-navigation-loading={showLoading ? "" : undefined}>
-          <LoadingIndicator />
+          <div className="grid h-full place-items-center"><LoadingIndicator /></div>
         </div>, portalHost)}
       </PageLoadingContext.Provider>
     </NavigationContext.Provider>

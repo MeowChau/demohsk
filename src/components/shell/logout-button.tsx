@@ -64,7 +64,7 @@ export function LogoutButton({ className, children }: LogoutButtonProps) {
 
       setOpen(false);
       notify.goodbye("Đã đăng xuất. Hẹn gặp lại bạn!");
-      router.push("/login");
+      router.replace("/");
       router.refresh();
     } catch {
       notify.error("Có lỗi xảy ra. Vui lòng thử lại.");

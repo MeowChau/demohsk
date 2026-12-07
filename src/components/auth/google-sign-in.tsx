@@ -48,7 +48,7 @@ export function GoogleSignIn({ disabled = false, onBusyChange }: { disabled?: bo
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [approvalMessage, setApprovalMessage] = useState("");
-  const [reloadRequired, setReloadRequired] = useState(false);
+  const [initialized, setInitialized] = useState<Challenge | null>(null);
   const buttonFrameRef = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const mounted = useRef(false);
@@ -69,6 +69,7 @@ export function GoogleSignIn({ disabled = false, onBusyChange }: { disabled?: bo
     let cancelled = false;
     setLoading(true);
     setChallenge(null);
+    setError("");
     void (async () => {
       try {
         const data = await loadChallenge();
@@ -108,7 +109,11 @@ export function GoogleSignIn({ disabled = false, onBusyChange }: { disabled?: bo
         if (!mounted.current || controller.signal.aborted) return;
         if (cause instanceof ApiError && cause.code === "accountPendingApproval") setApprovalMessage(cause.message);
         else setError(cause instanceof Error ? cause.message : "Không đăng nhập được bằng Google. Vui lòng thử lại.");
-        if (cause instanceof ApiError && cause.code === "googleChallengeExpired") setReloadRequired(true);
+        if (cause instanceof ApiError && cause.code === "googleChallengeExpired") {
+          // Fetch a fresh challenge and let the user choose their account again.
+          setChallenge(null);
+          setVersion(current => current + 1);
+        }
       } finally {
         busyRef.current = false;
         if (mounted.current) {
@@ -126,26 +131,27 @@ export function GoogleSignIn({ disabled = false, onBusyChange }: { disabled?: bo
       const google = identity();
       if (!google) throw new Error();
       const previous = target.__hskGoogleIdentity;
-      if (previous && previous.identity === google) {
-        if (previous.clientId !== challenge.clientId || previous.nonce !== challenge.nonce) {
-          setReloadRequired(true);
-          setError("Phiên đăng nhập Google đã thay đổi. Vui lòng tải lại trang để tiếp tục.");
-          return;
-        }
+      if (previous && previous.identity === google && previous.clientId === challenge.clientId && previous.nonce === challenge.nonce) {
         previous.callback = onCredential;
       } else {
+        // Successful login consumes the nonce cookie. A later SPA visit gets a
+        // new nonce, so update GIS instead of requiring a full document reload.
         const state: GoogleIdentityState = { identity: google, clientId: challenge.clientId, nonce: challenge.nonce, callback: onCredential };
         google.initialize({ client_id: challenge.clientId, nonce: challenge.nonce, auto_select: false, use_fedcm_for_button: true, button_auto_select: false, ux_mode: "popup", callback: response => state.callback?.(response) });
         target.__hskGoogleIdentity = state;
       }
-    } catch { setError("Chưa khởi tạo được đăng nhập Google. Vui lòng tải lại trang hoặc đăng nhập bằng email."); }
+      setInitialized(challenge);
+    } catch {
+      setInitialized(null);
+      setError("Chưa khởi tạo được đăng nhập Google. Vui lòng thử lại hoặc đăng nhập bằng email.");
+    }
     return () => { if (target.__hskGoogleIdentity?.callback === onCredential) target.__hskGoogleIdentity.callback = undefined; };
   }, [challenge, scriptReady]);
 
   useEffect(() => {
     const element = host.current;
     const frame = buttonFrameRef.current;
-    if (!element || !frame || !challenge || !scriptReady) return;
+    if (!element || !frame || !challenge || initialized !== challenge || !scriptReady) return;
     let previousWidth = 0;
     const render = () => {
       const targetWidth = frame.clientWidth;
@@ -164,7 +170,7 @@ export function GoogleSignIn({ disabled = false, onBusyChange }: { disabled?: bo
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(render);
     observer?.observe(frame);
     return () => { observer?.disconnect(); element.replaceChildren(); };
-  }, [challenge, scriptReady, resolvedTheme]);
+  }, [challenge, initialized, scriptReady, resolvedTheme]);
 
   useEffect(() => { if (host.current) host.current.inert = disabled || busy; }, [disabled, busy, challenge, scriptReady]);
   useEffect(() => {
@@ -182,7 +188,7 @@ export function GoogleSignIn({ disabled = false, onBusyChange }: { disabled?: bo
       document.removeEventListener("focusin", syncFocus);
     };
   }, []);
-  const ready = Boolean(challenge && scriptReady && !scriptFailed && !reloadRequired);
+  const ready = Boolean(challenge && initialized === challenge && scriptReady && !scriptFailed);
   const buttonFrame = "hsk-auth-button bg-surface text-ink dark:bg-paper";
   const onReady = useCallback(() => { setScriptReady(true); setScriptFailed(false); }, []);
 
@@ -207,7 +213,7 @@ export function GoogleSignIn({ disabled = false, onBusyChange }: { disabled?: bo
     {!ready && <button type="button" disabled className={buttonFrame}>{loading || (challenge && !scriptReady && !scriptFailed) ? "Đang tải đăng nhập Google…" : "Đăng nhập bằng Google"}</button>}
     {busy && <p role="status" className="text-center text-sm text-ink">Đang xác thực tài khoản Google…</p>}
     <AccountApprovalDialog open={Boolean(approvalMessage)} message={approvalMessage} onClose={() => setApprovalMessage("")} />
-    {error && <div role="alert" className="rounded-lg border border-danger/20 bg-danger/5 p-3 text-sm leading-6 text-danger"><p>{error}</p><button type="button" className="mt-2 font-semibold underline" onClick={() => { if (scriptFailed || reloadRequired) window.location.reload(); else { setError(""); if (!challenge) setVersion(current => current + 1); } }}>{reloadRequired ? "Tải lại trang" : "Thử lại"}</button></div>}
+    {error && <div role="alert" className="rounded-lg border border-danger/20 bg-danger/5 p-3 text-sm leading-6 text-danger"><p>{error}</p><button type="button" className="mt-2 font-semibold underline" onClick={() => { if (scriptFailed) window.location.reload(); else setVersion(current => current + 1); }}>Thử lại</button></div>}
     <p className="text-center text-xs leading-5 text-slate">Tài khoản mới cần được quản trị viên duyệt trước khi vào học.</p>
   </section>;
 }

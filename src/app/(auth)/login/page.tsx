@@ -82,7 +82,7 @@ export default function LoginPage() {
         return;
       }
 
-      router.push(loginDestination(user, searchParams.get("redirectTo")));
+      router.replace(loginDestination(user, searchParams.get("redirectTo")));
 
       router.refresh();
     } catch (error) {
