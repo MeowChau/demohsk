@@ -21,6 +21,11 @@
   @supports not (scrollbar-gutter: stable) {
     body { overflow-y: scroll; }
   }
+  html[data-page-loading],
+  html[data-page-loading] body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
   h1, h2, h3, h4 {
     font-family: var(--font-display);
     line-height: var(--text-heading-leading);
