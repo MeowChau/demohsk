@@ -41,7 +41,7 @@ function QuestionReview({ item, number, detail, sharedAudio, grade }: { item: Hi
         : status === "incorrect" ? { text: "Chưa chính xác", style: "border-danger bg-danger-soft text-danger" }
           : status === "unanswered" ? { text: "Chưa trả lời", style: "border-brand/20 bg-brand/5 text-brand" }
             : { text: question?.skill === "SPEAKING" ? "Câu này chưa có kết quả chấm phát âm trong lượt đã lưu." : "Mục tự luyện hoặc chưa chấm tự động.", style: "border-mist bg-paper text-slate" };
-  const correctText = expected.map(value => { const option = options.find(entry => matches(entry, value)); return option ? `${option.id}. ${option.text === option.id ? "" : optionDisplayText(option.text)}`.trim() : value; }).join(" / ");
+  const correctText = expected.map(value => { const option = options.find(entry => matches(entry, value)); return option ? `${option.id}. ${option.text === option.id ? "" : optionDisplayText(option.text, question?.type)}`.trim() : value; }).join(" / ");
   const skill = (question?.skill?.slice(0, 1) + (question?.skill?.slice(1).toLowerCase() || "")) as Skill;
   return <article id={"history-question-" + id} className="hsk-panel min-w-0 scroll-mt-24">
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold text-brand">Câu {number}</h3><span className="text-xs text-slate">{SKILL_LABELS[skill] || question?.skill || "Bài luyện"}</span></div>
@@ -61,7 +61,7 @@ function QuestionReview({ item, number, detail, sharedAudio, grade }: { item: Hi
         const correct = expected.some(value => matches(option, value));
         const color = correct ? "border-success bg-success-soft" : selected && status === "incorrect" ? "border-danger bg-danger-soft" : selected ? "border-brand bg-brand/5" : "border-mist";
         return <div key={option.id} className={`min-w-0 rounded-lg border p-4 text-sm text-ink ${color}`} aria-label={`Đáp án ${option.id}${selected ? ", đã chọn" : ""}${correct ? ", đúng" : ""}`}>
-          <div className="flex items-start gap-3"><span aria-hidden="true" className={`mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${selected ? "border-brand" : "border-slate-soft"}`}>{selected && <span className="h-2 w-2 rounded-full bg-brand" />}</span><p className="flex min-w-0 flex-1 items-start gap-3 leading-6"><strong className="w-6 shrink-0 text-brand">{option.id}.</strong><span className="min-w-0 flex-1 whitespace-pre-line break-words">{option.text === option.id ? "" : optionDisplayText(option.text)}{selected && <span className="sr-only"> (Đã chọn)</span>}</span></p></div>
+          <div className="flex items-start gap-3"><span aria-hidden="true" className={`mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${selected ? "border-brand" : "border-slate-soft"}`}>{selected && <span className="h-2 w-2 rounded-full bg-brand" />}</span><p className="flex min-w-0 flex-1 items-start gap-3 leading-6"><strong className="w-6 shrink-0 text-brand">{option.id}.</strong><span lang={question?.type === "TRUE_FALSE" ? "zh-CN" : undefined} className="min-w-0 flex-1 whitespace-pre-line break-words">{option.text === option.id ? "" : optionDisplayText(option.text, question?.type)}{selected && <span className="sr-only"> (Đã chọn)</span>}</span></p></div>
           {option.imageUrl && <ReviewImage url={option.imageUrl} alt={`Đáp án ${option.id}`} />}
         </div>;
       })}

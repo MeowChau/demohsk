@@ -623,7 +623,7 @@ const QuestionBlock = memo(function QuestionBlock({ number, question, options, a
   const choiceColumns = hasImageChoices && options.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2";
   const correctAnswerText = grade?.correctAnswers.map(expected => {
     const option = options.find(item => optionMatchesAnswer({ id: item.optionid, text: item.option_text }, expected, question.type));
-    return option ? option.optionid + ". " + optionDisplayText(option.option_text) : expected;
+    return option ? option.optionid + ". " + optionDisplayText(option.option_text, question.type) : expected;
   }).join(" / ");
   const feedback = grade?.status === "correct" ? { text: "Chính xác", style: "border-success bg-success-soft text-success" }
     : grade?.status === "incorrect" ? { text: "Chưa chính xác. Đáp án: " + correctAnswerText, style: "border-danger bg-danger-soft text-danger" }
@@ -694,7 +694,7 @@ const QuestionBlock = memo(function QuestionBlock({ number, question, options, a
             const correct = grade?.correctAnswers.some(expected => optionMatchesAnswer({ id: option.optionid, text: option.option_text }, expected, question.type));
             const color = correct ? "border-success bg-success-soft" : grade?.status === "incorrect" && selected
               ? "border-danger bg-danger-soft" : selected ? "border-brand bg-brand/5" : "border-mist hover:border-brand/40 hover:bg-brand/5";
-            const optionText = option.option_text.trim() === option.optionid ? "" : optionDisplayText(option.option_text);
+            const optionText = option.option_text.trim() === option.optionid ? "" : optionDisplayText(option.option_text, question.type);
             return (
               <label key={option.optionid} className={"flex min-w-0 cursor-pointer flex-col gap-3 rounded-lg border p-4 text-sm leading-6 text-ink transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand/30 " + color}>
                 <span className="flex w-full items-start gap-3">
@@ -702,7 +702,7 @@ const QuestionBlock = memo(function QuestionBlock({ number, question, options, a
                     className="mt-1 h-4 w-4 shrink-0 accent-brand" onChange={() => onAnswerChange(option.optionid)} />
                   <span className="flex min-w-0 flex-1 items-start gap-3">
                     <span className="w-6 shrink-0 font-semibold text-brand">{option.optionid}.</span>
-                    {optionText && <span className="min-w-0 flex-1 whitespace-pre-line break-words">{optionText}</span>}
+                    {optionText && <span lang={question.type === "TRUE_FALSE" ? "zh-CN" : undefined} className="min-w-0 flex-1 whitespace-pre-line break-words">{optionText}</span>}
                   </span>
                 </span>
                 {option.image_url && <span className="flex min-h-32 w-full flex-1 items-center justify-center">

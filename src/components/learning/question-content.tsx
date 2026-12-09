@@ -2,7 +2,12 @@ import type { HskQuestion } from "@/lib/api/types";
 import { publicMedia } from "@/lib/api/config";
 import type { QuestionImageRegion } from "@/lib/api/question-adapter";
 
-export function optionDisplayText(value: string): string {
+export function optionDisplayText(value: string, questionType?: string): string {
+  if (questionType === "TRUE_FALSE") {
+    const labels = value.normalize("NFKC").trim().toLocaleLowerCase("vi-VN").split(/\s*[·|/]\s*/u);
+    if (labels.every(label => ["对", "對", "正确", "正確", "đúng", "true", "1"].includes(label))) return "对";
+    if (labels.every(label => ["错", "錯", "错误", "錯誤", "sai", "false", "0"].includes(label))) return "错";
+  }
   // Hide generated headings without changing the values used for grading.
   return value.replace(/^[ \t]*Hội thoại[ \t]+\d+[ \t]*\r?\n(?=[ \t]*A[ \t]*[:：])/iu, "");
 }
