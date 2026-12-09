@@ -41,7 +41,6 @@ export default async function ExamPage({ params, searchParams }: { params: Promi
     <PageHeading title={exam.title} description="Tìm hiểu cấu trúc, số câu và thời gian làm bài trước khi bắt đầu." />
     <div className="hsk-panel flex min-w-0 flex-col gap-4">
       <div className="w-fit"><HskBadge level={exam.hskLevel} /></div>
-      <p className="whitespace-pre-line break-words text-sm leading-7 text-slate">{exam.description || `Đề luyện HSK ${exam.hskLevel}. Xem cấu trúc các phần bên dưới để chuẩn bị trước khi làm bài.`}</p>
       {exam.access?.isFree && <p className="text-sm font-medium text-success">Đề miễn phí của HSK {exam.hskLevel} · Bạn có thể làm lại để ôn tập.</p>}
       {exam.access && (!exam.access.isFree || paymentId) && <ExamPurchase examId={exam.id} title={exam.title} access={exam.access} paymentId={paymentId} />}
       {exam.access?.canAttempt !== false && <StartExamButton examId={id} level={exam.hskLevel} title={exam.title} />}
